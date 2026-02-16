@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Аналитическая панель</title>
+    <script src="https://code.highcharts.com/highcharts.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+
+        .header {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 2px solid #e8ecf1;
+            margin-bottom: 20px;
+            font-weight: 600;
+            color: #5c6b7f;
+        }
+
+        .header-cell {
+            padding: 10px;
+            text-align: center;
+        }
+
+        .header-cell:first-child {
+            text-align: left;
+        }
+
+        .current-day {
+            background-color: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .yesterday {
+            background-color: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .another-day {
+            background-color: #ffebee;
+            color: #d32f2f;
+        }
+
+        .chart-container {
+            height: 300px;
+            margin-bottom: 30px;
+        }
+
+        .table-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 10px;
+            padding: 12px;
+            border-bottom: 1px solid #e8ecf1;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .table-row:hover {
+            background-color: #f5f7fa;
+        }
+
+        .table-row.active {
+            background-color: #e3f2fd;
+        }
+
+        .cell {
+            padding: 10px;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cell:first-child {
+            text-align: left;
+            justify-content: flex-start;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .positive {
+            color: #388e3c;
+            font-weight: 600;
+        }
+
+        .negative {
+            color: #d32f2f;
+            font-weight: 600;
+        }
+
+        .current-day-cell {
+            background-color: #f5f7fa;
+            border-radius: 4px;
+        }
+
+        .yesterday-cell {
+            background-color: #f1f8e9;
+            border-radius: 4px;
+        }
+
+        .another-day-cell {
+            background-color: #ffebee;
+            border-radius: 4px;
+        }
+
+        .percentage {
+            font-size: 0.9em;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-cell">Показатель</div>
+            <div class="header-cell current-day">Текущий день</div>
+            <div class="header-cell yesterday">Вчера</div>
+            <div class="header-cell another-day">Этот день недели</div>
+        </div>
+
+        <div id="mainChart" class="chart-container"></div>
+
+        <div id="tableContainer"></div>
+    </div>
+
+    <script>
+        // JSON данные (как будто приходят с сервера)
+        const analyticsData = {
+            metrics: [
+                {
+                    id: 1,
+                    name: 'Выручка, руб',
+                    currentDay: 500521,
+                    yesterday: 480521,
+                    anotherDay: 4805121,
+                    change: 4,
+                    chartData: [0, 350000, 420000, 480000, 520000, 490000, 470000, 500521]
+                },
+                {
+                    id: 2,
+                    name: 'Наличные',
+                    currentDay: 300000,
+                    yesterday: 300000,
+                    anotherDay: 300000,
+                    change: 0,
+                    chartData: [0, 200000, 250000, 280000, 300000, 295000, 298000, 300000]
+                },
+                {
+                    id: 3,
+                    name: 'Безналичный расчет',
+                    currentDay: 100000,
+                    yesterday: 100000,
+                    anotherDay: 100000,
+                    change: 0,
+                    chartData: [0, 60000, 75000, 85000, 95000, 98000, 99000, 100000]
+                },
+                {
+                    id: 4,
+                    name: 'Кредитные карты',
+                    currentDay: 100521,
+                    yesterday: 100521,
+                    anotherDay: 100521,
+                    change: 0,
+                    chartData: [0, 70000, 82000, 90000, 98000, 99500, 100000, 100521]
+                },
+                {
+                    id: 5,
+                    name: 'Средний чек, руб',
+                    currentDay: 1300,
+                    yesterday: 900,
+                    anotherDay: 900,
+                    change: 44,
+                    chartData: [0, 800, 950, 1050, 1150, 1200, 1250, 1300]
+                },
+                {
+                    id: 6,
+                    name: 'Средний гость, руб',
+                    currentDay: 1200,
+                    yesterday: 800,
+                    anotherDay: 800,
+                    change: 50,
+                    chartData: [0, 700, 850, 950, 1050, 1100, 1150, 1200]
+                },
+                {
+                    id: 7,
+                    name: 'Удаления из чека (после оплаты), руб',
+                    currentDay: 1000,
+                    yesterday: 1100,
+                    anotherDay: 900,
+                    change: -9,
+                    chartData: [0, 600, 750, 850, 950, 1000, 1050, 1000]
+                },
+                {
+                    id: 8,
+                    name: 'Удаления из чека (до оплаты), руб',
+                    currentDay: 1300,
+                    yesterday: 1300,
+                    anotherDay: 900,
+                    change: 0,
+                    chartData: [0, 800, 950, 1100, 1200, 1250, 1280, 1300]
+                },
+                {
+                    id: 9,
+                    name: 'Количество чеков',
+                    currentDay: 34,
+                    yesterday: 36,
+                    anotherDay: 34,
+                    change: -6,
+                    chartData: [0, 20, 25, 28, 31, 33, 35, 34]
+                },
+                {
+                    id: 10,
+                    name: 'Количество гостей',
+                    currentDay: 34,
+                    yesterday: 36,
+                    anotherDay: 32,
+                    change: -6,
+                    chartData: [0, 18, 23, 27, 30, 32, 35, 34]
+                }
+            ]
+        };
+
+        let mainChart;
+        let activeRow = null;
+
+        // Функция для определения цвета графика
+        function getChartColor(metricName, change) {
+            // Красный для "Удаления из чека (до оплаты), руб"
+            if (metricName === 'Удаления из чека (до оплаты), руб') {
+                return '#d32f2f';
+            }
+            // Синий для "Количество чеков" и "Количество гостей"
+            if (metricName === 'Количество чеков' || metricName === 'Количество гостей') {
+                return '#1976d2';
+            }
+            // Для остальных - зелёный или красный в зависимости от изменения
+            return change >= 0 ? '#388e3c' : '#d32f2f';
+        }
+
+        // Инициализация основного графика
+        function initMainChart() {
+            const firstMetric = analyticsData.metrics[0];
+            const defaultColor = getChartColor(firstMetric.name, firstMetric.change);
+            
+            mainChart = Highcharts.chart('mainChart', {
+                chart: {
+                    type: 'line',
+                    backgroundColor: 'transparent'
+                },
+                title: {
+                    text: null
+                },
+                credits: {
+                    enabled: false
+                },
+                xAxis: {
+                    categories: ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'],
+                    gridLineWidth: 0,
+                    labels: {
+                        style: {
+                            color: '#5c6b7f'
+                        }
+                    }
+                },
+                yAxis: {
+                    title: {
+                        text: null
+                    },
+                    gridLineColor: '#e8ecf1',
+                    labels: {
+                        style: {
+                            color: '#5c6b7f'
+                        }
+                    }
+                },
+                plotOptions: {
+                    line: {
+                        marker: {
+                            enabled: true,
+                            radius: 4,
+                            fillColor: defaultColor,
+                            lineColor: defaultColor,
+                            lineWidth: 2
+                        },
+                        lineWidth: 3,
+                        color: defaultColor
+                    }
+                },
+                series: [{
+                    name: firstMetric.name,
+                    data: firstMetric.chartData
+                }],
+                tooltip: {
+                    valueSuffix: firstMetric.name.includes('Количество') ? '' : ' руб',
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+                    borderColor: '#e8ecf1',
+                    shadow: true
+                }
+            });
+        }
+
+        // Обновление графика при клике на строку
+        function updateChart(metric) {
+            if (!mainChart) {
+                initMainChart();
+            }
+
+            const color = getChartColor(metric.name, metric.change);
+            const valueSuffix = metric.name.includes('Количество') ? '' : ' руб';
+            
+            mainChart.series[0].update({
+                name: metric.name,
+                data: metric.chartData,
+                color: color,
+                marker: {
+                    fillColor: color,
+                    lineColor: color
+                }
+            });
+
+            // Обновляем tooltip через setOptions
+            mainChart.update({
+                tooltip: {
+                    valueSuffix: valueSuffix
+                }
+            });
+
+            mainChart.yAxis[0].update({
+                labels: {
+                    formatter: function() {
+                        if (metric.name.includes('Количество')) {
+                            return this.value;
+                        } else if (this.value >= 1000000) {
+                            return (this.value / 1000000).toFixed(1) + 'M';
+                        } else if (this.value >= 1000) {
+                            return (this.value / 1000).toFixed(0) + 'k';
+                        }
+                        return this.value;
+                    }
+                }
+            });
+        }
+
+        // Рендеринг таблицы
+        function renderTable() {
+            const container = document.getElementById('tableContainer');
+            
+            analyticsData.metrics.forEach(metric => {
+                const row = document.createElement('div');
+                row.className = 'table-row';
+                row.dataset.id = metric.id;
+                
+                const changeClass = metric.change > 0 ? 'positive' : metric.change < 0 ? 'negative' : '';
+                const changeSign = metric.change > 0 ? '+' : '';
+                const changeText = metric.change !== 0 ? `<span class="percentage ${changeClass}">(${changeSign}${metric.change}%)</span>` : '';
+                
+                row.innerHTML = `
+                    <div class="cell">${metric.name}</div>
+                    <div class="cell current-day-cell">${metric.currentDay.toLocaleString('ru-RU')}</div>
+                    <div class="cell yesterday-cell">
+                        ${metric.yesterday.toLocaleString('ru-RU')} 
+                        ${changeText}
+                    </div>
+                    <div class="cell another-day-cell">${metric.anotherDay.toLocaleString('ru-RU')}</div>
+                `;
+                
+                row.addEventListener('click', () => {
+                    // Убираем активный класс со всех строк
+                    document.querySelectorAll('.table-row').forEach(r => r.classList.remove('active'));
+                    // Добавляем активный класс на текущую строку
+                    row.classList.add('active');
+                    activeRow = metric.id;
+                    // Обновляем график
+                    updateChart(metric);
+                });
+                
+                container.appendChild(row);
+            });
+        }
+
+        // Инициализация при загрузке
+        document.addEventListener('DOMContentLoaded', function() {
+            initMainChart();
+            renderTable();
+        });
+    </script>
+</body>
+</html>
