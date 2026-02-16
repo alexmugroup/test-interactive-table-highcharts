@@ -67,6 +67,11 @@
             margin-bottom: 30px;
         }
 
+        .table-wrapper {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
         .table-row {
             display: grid;
             grid-template-columns: 2fr 1fr 1fr 1fr;
@@ -75,6 +80,7 @@
             border-bottom: 1px solid #e8ecf1;
             cursor: pointer;
             transition: background-color 0.2s;
+            min-width: 600px;
         }
 
         .table-row:hover {
@@ -129,6 +135,88 @@
             font-size: 0.9em;
             margin-left: 5px;
         }
+
+        /* === АДАПТИВНОСТЬ ДЛЯ МОБИЛЬНЫХ === */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .header {
+                font-size: 14px;
+                gap: 5px;
+            }
+
+            .header-cell {
+                padding: 8px 5px;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+
+            .table-row {
+                min-width: 550px;
+                padding: 10px;
+                gap: 5px;
+            }
+
+            .cell {
+                padding: 8px 5px;
+                font-size: 13px;
+            }
+
+            .percentage {
+                font-size: 11px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 5px;
+            }
+
+            .container {
+                padding: 10px;
+                border-radius: 4px;
+            }
+
+            .header {
+                font-size: 12px;
+                grid-template-columns: 1.5fr 1fr 1fr 1fr;
+            }
+
+            .header-cell {
+                padding: 6px 3px;
+            }
+
+            .chart-container {
+                height: 200px;
+            }
+
+            .table-row {
+                min-width: 500px;
+                padding: 8px;
+            }
+
+            .cell {
+                padding: 6px 3px;
+                font-size: 12px;
+            }
+
+            .cell:first-child {
+                font-size: 13px;
+            }
+
+            .percentage {
+                font-size: 10px;
+                margin-left: 3px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -142,7 +230,9 @@
 
         <div id="mainChart" class="chart-container"></div>
 
-        <div id="tableContainer"></div>
+        <div class="table-wrapper">
+            <div id="tableContainer"></div>
+        </div>
     </div>
 
     <script>
@@ -247,15 +337,12 @@
 
         // Функция для определения цвета графика
         function getChartColor(metricName, change) {
-            // Красный для "Удаления из чека (до оплаты), руб"
             if (metricName === 'Удаления из чека (до оплаты), руб') {
                 return '#d32f2f';
             }
-            // Синий для "Количество чеков" и "Количество гостей"
             if (metricName === 'Количество чеков' || metricName === 'Количество гостей') {
                 return '#1976d2';
             }
-            // Для остальных - зелёный или красный в зависимости от изменения
             return change >= 0 ? '#388e3c' : '#d32f2f';
         }
 
@@ -267,7 +354,8 @@
             mainChart = Highcharts.chart('mainChart', {
                 chart: {
                     type: 'line',
-                    backgroundColor: 'transparent'
+                    backgroundColor: 'transparent',
+                    spacing: [5, 5, 5, 5]
                 },
                 title: {
                     text: null
@@ -280,7 +368,8 @@
                     gridLineWidth: 0,
                     labels: {
                         style: {
-                            color: '#5c6b7f'
+                            color: '#5c6b7f',
+                            fontSize: '11px'
                         }
                     }
                 },
@@ -291,7 +380,8 @@
                     gridLineColor: '#e8ecf1',
                     labels: {
                         style: {
-                            color: '#5c6b7f'
+                            color: '#5c6b7f',
+                            fontSize: '11px'
                         }
                     }
                 },
@@ -340,7 +430,6 @@
                 }
             });
 
-            // Обновляем tooltip через setOptions
             mainChart.update({
                 tooltip: {
                     valueSuffix: valueSuffix
@@ -387,12 +476,9 @@
                 `;
                 
                 row.addEventListener('click', () => {
-                    // Убираем активный класс со всех строк
                     document.querySelectorAll('.table-row').forEach(r => r.classList.remove('active'));
-                    // Добавляем активный класс на текущую строку
                     row.classList.add('active');
                     activeRow = metric.id;
-                    // Обновляем график
                     updateChart(metric);
                 });
                 
